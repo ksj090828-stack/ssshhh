@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#3157d5" />
+  <meta name="description" content="외부 API 없이 작동하는 오프라인 우선 실시간 일정 관리 프로그램" />
+  <title>지금일정 · 오프라인 실시간 일정 관리</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./holidays.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">본문으로 바로가기</a>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">J</span>
+      <div>
+        <h1>지금일정</h1>
+        <p>API 없는 오프라인 우선 일정 관리</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="notificationButton" class="button button-ghost" type="button">알림 설정</button>
+      <button id="helpButton" class="button button-ghost" type="button">사용 안내</button>
+      <button id="themeButton" class="icon-button" type="button" aria-label="화면 테마 변경" title="화면 테마 변경">◐</button>
+    </div>
+  </header>
+
+  <main id="main-content" class="app-shell">
+    <section class="hero-grid" aria-label="실시간 현황">
+      <article class="panel clock-panel">
+        <div class="eyebrow">현재 시각</div>
+        <time id="liveClock" class="live-clock">--:--:--</time>
+        <p id="liveDate" class="live-date">날짜를 불러오는 중입니다.</p>
+        <div class="connection-line">
+          <span id="connectionDot" class="status-dot" aria-hidden="true"></span>
+          <span id="connectionText">브라우저 상태 확인 중</span>
+        </div>
+      </article>
+
+      <article class="panel focus-panel" aria-labelledby="focusTitle">
+        <div class="panel-heading compact-heading">
+          <div>
+            <div class="eyebrow">현재 일정 상태</div>
+            <h2 id="focusTitle">지금 할 일</h2>
+          </div>
+        </div>
+        <div id="focusContent" class="focus-content" aria-live="polite">
+          <p class="empty-inline">일정을 확인하는 중입니다.</p>
+        </div>
+      </article>
+
+      <article class="panel holiday-panel" aria-labelledby="holidayTitle">
+        <div class="panel-heading compact-heading">
+          <div>
+            <div class="eyebrow">앱 내부 정적 데이터</div>
+            <h2 id="holidayTitle">다가오는 공휴일</h2>
+          </div>
+        </div>
+        <div id="holidayContent" class="holiday-content" aria-live="polite"></div>
+        <p class="data-caption">2026년 공식 월력요항 및 2026년 개정 공휴일 제도를 반영했습니다.</p>
+      </article>
+    </section>
+
+    <section class="next-event-card" aria-labelledby="nextEventTitle">
+      <div>
+        <div class="eyebrow">가장 가까운 일정</div>
+        <h2 id="nextEventTitle">예정된 일정이 없습니다</h2>
+        <p id="nextEventMeta">새 일정을 등록해 시작해 보세요.</p>
+      </div>
+      <div id="nextEventCountdown" class="countdown">--</div>
+    </section>
+
+    <section class="workspace-grid">
+      <article class="panel calendar-panel" aria-labelledby="scheduleHeading">
+        <div class="panel-heading schedule-heading">
+          <div>
+            <div class="eyebrow">내 일정</div>
+            <h2 id="scheduleHeading">일정 목록</h2>
+          </div>
+          <button id="addScheduleButton" class="button button-primary" type="button">+ 일정 추가</button>
+        </div>
+
+        <div class="toolbar" role="search">
+          <label class="search-field">
+            <span class="visually-hidden">일정 검색</span>
+            <input id="searchInput" type="search" placeholder="제목·메모·장소 검색" autocomplete="off" />
+          </label>
+          <select id="periodFilter" aria-label="기간 필터">
+            <option value="today">오늘</option>
+            <option value="upcoming" selected>다가오는 일정</option>
+            <option value="all">전체</option>
+            <option value="completed">완료</option>
+            <option value="expired">끝난 일정</option>
+          </select>
+          <select id="categoryFilter" aria-label="분류 필터">
+            <option value="all">모든 분류</option>
+            <option value="study">공부</option>
+            <option value="work">업무</option>
+            <option value="exercise">운동</option>
+            <option value="personal">개인</option>
+            <option value="other">기타</option>
+          </select>
+        </div>
+
+        <div id="scheduleList" class="schedule-list" aria-live="polite"></div>
+      </article>
+
+      <aside class="side-stack" aria-label="통계 및 관리">
+        <article class="panel stats-panel">
+          <div class="panel-heading compact-heading">
+            <div>
+              <div class="eyebrow">오늘의 현황</div>
+              <h2>일정 통계</h2>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><strong id="todayCount">0</strong><span>오늘 일정</span></div>
+            <div class="stat-card"><strong id="completedCount">0</strong><span>오늘 완료</span></div>
+            <div class="stat-card"><strong id="upcomingCount">0</strong><span>향후 일정</span></div>
+            <div class="stat-card"><strong id="completionRate">0%</strong><span>오늘 달성률</span></div>
+          </div>
+        </article>
+
+        <article class="panel storage-panel">
+          <div class="panel-heading compact-heading">
+            <div>
+              <div class="eyebrow">저장 및 동기화</div>
+              <h2>데이터 상태</h2>
+            </div>
+          </div>
+          <ul class="status-list">
+            <li><span>일정 저장</span><strong id="storageStatus">확인 중</strong></li>
+            <li><span>오프라인 실행</span><strong id="offlineStatus">확인 중</strong></li>
+            <li><span>여러 탭 반영</span><strong id="syncStatus">확인 중</strong></li>
+          </ul>
+          <p class="helper-text">여러 기기 간 자동 동기화는 지원하지 않습니다. 백업 파일로 데이터를 옮길 수 있습니다.</p>
+        </article>
+
+        <article class="panel utility-panel">
+          <div class="panel-heading compact-heading">
+            <div>
+              <div class="eyebrow">데이터 관리</div>
+              <h2>백업 및 정리</h2>
+            </div>
+          </div>
+          <div class="utility-buttons">
+            <button id="exportButton" class="button button-secondary" type="button">일정 내보내기</button>
+            <label class="button button-secondary file-button">
+              일정 가져오기
+              <input id="importInput" type="file" accept="application/json,.json" />
+            </label>
+            <button id="clearExpiredButton" class="button button-danger-soft" type="button">끝난 일정 정리</button>
+            <button id="clearCompletedButton" class="button button-danger-soft" type="button">완료 일정 정리</button>
+          </div>
+          <p class="helper-text">‘끝난 일정 정리’는 종료 시각이 지난 일정을 삭제합니다. 삭제 전 필요한 일정은 먼저 내보내기로 백업하세요.</p>
+        </article>
+      </aside>
+    </section>
+  </main>
+
+  <dialog id="scheduleDialog" class="dialog">
+    <form id="scheduleForm" method="dialog" novalidate>
+      <div class="dialog-header">
+        <div>
+          <div class="eyebrow">일정 편집</div>
+          <h2 id="scheduleDialogTitle">새 일정 추가</h2>
+        </div>
+        <button class="icon-button dialog-close" type="button" data-close-dialog="scheduleDialog" aria-label="닫기">×</button>
+      </div>
+
+      <input id="scheduleId" type="hidden" />
+
+      <div class="form-grid">
+        <label class="field full-field">
+          <span>일정 제목 *</span>
+          <input id="titleInput" name="title" maxlength="80" required placeholder="예: 수학 수행평가 준비" />
+          <small class="field-error" data-error-for="titleInput"></small>
+        </label>
+
+        <label class="field">
+          <span>시작 시각 *</span>
+          <input id="startInput" name="start" type="datetime-local" required />
+          <small class="field-error" data-error-for="startInput"></small>
+        </label>
+
+        <label class="field">
+          <span>종료 시각 *</span>
+          <input id="endInput" name="end" type="datetime-local" required />
+          <small class="field-error" data-error-for="endInput"></small>
+        </label>
+
+        <label class="field">
+          <span>분류</span>
+          <select id="scheduleCategoryInput" name="category">
+            <option value="study">공부</option>
+            <option value="work">업무</option>
+            <option value="exercise">운동</option>
+            <option value="personal">개인</option>
+            <option value="other">기타</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>중요도</span>
+          <select id="priorityInput" name="priority">
+            <option value="normal">보통</option>
+            <option value="high">높음</option>
+            <option value="low">낮음</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>알림</span>
+          <select id="reminderInput" name="reminder">
+            <option value="0">시작 시각</option>
+            <option value="5">5분 전</option>
+            <option value="10" selected>10분 전</option>
+            <option value="30">30분 전</option>
+            <option value="60">1시간 전</option>
+            <option value="1440">1일 전</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>장소</span>
+          <input id="locationInput" name="location" maxlength="100" placeholder="예: 학교 도서관" />
+        </label>
+
+        <label class="field full-field">
+          <span>메모</span>
+          <textarea id="memoInput" name="memo" rows="4" maxlength="500" placeholder="준비물이나 세부 내용을 기록하세요."></textarea>
+        </label>
+      </div>
+
+      <div class="dialog-actions">
+        <button class="button button-ghost" type="button" data-close-dialog="scheduleDialog">취소</button>
+        <button class="button button-primary" type="submit">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="helpDialog" class="dialog">
+    <div class="dialog-header">
+      <div>
+        <div class="eyebrow">프로그램 안내</div>
+        <h2>API 없이 작동하는 방식</h2>
+      </div>
+      <button class="icon-button dialog-close" type="button" data-close-dialog="helpDialog" aria-label="닫기">×</button>
+    </div>
+    <div class="help-content">
+      <section>
+        <h3>실시간 처리</h3>
+        <p>현재 시각, 일정까지 남은 시간, 진행 중인 일정, 통계가 자동으로 갱신됩니다. 일정 변경은 같은 사이트를 연 다른 탭에도 즉시 전달됩니다.</p>
+      </section>
+      <section>
+        <h3>데이터 저장</h3>
+        <p>일정은 브라우저의 IndexedDB에 저장됩니다. 서버나 인증키가 없어도 동작하지만, 브라우저 데이터를 삭제하면 일정도 지워질 수 있으므로 내보내기 기능으로 백업하세요.</p>
+      </section>
+      <section>
+        <h3>알림 제한</h3>
+        <p>브라우저 알림 권한을 허용해야 하며, 웹페이지가 완전히 종료된 상태에서는 예약 알림이 보장되지 않습니다.</p>
+      </section>
+      <section>
+        <h3>공휴일 정보</h3>
+        <p>2026년 공휴일을 앱 내부 파일에 저장해 표시합니다. 외부 서버를 호출하지 않으므로 API 오류가 없지만, 연도가 바뀌면 데이터 파일을 갱신해야 합니다.</p>
+      </section>
+    </div>
+    <div class="dialog-actions">
+      <button class="button button-primary" type="button" data-close-dialog="helpDialog">확인</button>
+    </div>
+  </dialog>
+
+  <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript-message">이 프로그램은 JavaScript를 사용합니다. 브라우저에서 JavaScript를 활성화해 주세요.</div>
+  </noscript>
+</body>
+</html>

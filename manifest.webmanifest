@@ -1,0 +1,18 @@
+{
+  "name": "지금일정 · 오프라인 일정 관리",
+  "short_name": "지금일정",
+  "description": "외부 API 없이 작동하는 오프라인 우선 실시간 일정 관리 프로그램",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#3157d5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
